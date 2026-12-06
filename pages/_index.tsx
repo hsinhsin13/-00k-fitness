@@ -41,6 +41,17 @@ function readStore():Store {
 }
 function weekKeys(){const now=new Date();const day=(now.getDay()+6)%7;const monday=new Date(now);monday.setDate(now.getDate()-day);return Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")})}
 const uid=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2,8);
+function hasPerfectWeek(records:Record<string,DayRecord>){
+ const counts:Record<string,number>={};
+ Object.values(records).filter(r=>r.completed).forEach(r=>{
+  const d=new Date(r.date+"T12:00:00");
+  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  counts[key]=(counts[key]||0)+1;
+ });
+ return Object.values(counts).some(count=>count>=7);
+}
+
 function applyWeeklyRewards(state:Store,records:Record<string,DayRecord>,baseXp:number){
  const week=weekKeys(),weekId=week[0];
  const completedDays=week.filter(key=>records[key]?.completed).length;
@@ -70,6 +81,9 @@ export default function Home(){
  const done=checked.length===store.targets.length && store.targets.length>0;
  const days=weekKeys();
  const weekDone=days.filter(k=>store.records[k]?.completed).length;
+ const completedDays=Object.values(store.records).filter(r=>r.completed).length;
+ const completedExercises=Object.values(store.records).reduce((sum,r)=>sum+r.checked.length,0);
+ const perfectWeek=hasPerfectWeek(store.records);
  const streak=useMemo(()=>{
   let n=0;const d=new Date();
   const todayString=todayKey();
@@ -152,7 +166,7 @@ export default function Home(){
   </section>
   <section className={styles.stats}><div><Flame/><b>{streak}</b><small>連續完成天數</small></div><div><Trophy/><b>{weekDone}/5</b><small>本週運動天數</small></div><div><Star/><b>{store.xp}</b><small>累積 XP</small></div></section>
   <Tabs value={tab} onValueChange={setTab} className={styles.tabs}>
-   <TabsList className={styles.tabList}><TabsTrigger value="today">今日任務</TabsTrigger><TabsTrigger value="history">每週紀錄</TabsTrigger><TabsTrigger value="settings">設定</TabsTrigger></TabsList>
+   <TabsList className={styles.tabList}><TabsTrigger value="today">今日任務</TabsTrigger><TabsTrigger value="history">每週紀錄</TabsTrigger><TabsTrigger value="achievements">成就</TabsTrigger><TabsTrigger value="settings">設定</TabsTrigger></TabsList>
    <TabsContent value="today" className={styles.panel}>
     <OOKMascot mood={mascotMood} message={speech}/>
     <div className={styles.sectionHead}><div><span className={styles.eyebrow}>TODAY'S WORKOUT</span><h2>今日運動清單</h2></div><span className={styles.counter}>{checked.length} / {store.targets.length}</span></div>
@@ -163,6 +177,22 @@ export default function Home(){
     <div className={styles.feeling}><h3><Heart size={17}/>今天運動感覺如何？</h3><div className={styles.feelingOptions}>{["太累了","剛剛好","太輕鬆了"].map(v=><button key={v} className={feeling===v?styles.feelingActive:styles.feelingButton} onClick={()=>saveFeeling(v)}>{v==="太累了"?"🥵":v==="剛剛好"?"😊":"💪"}<span>{v}</span></button>)}</div><small>只記錄感受，不會自動更改運動次數。</small></div>
    </TabsContent>
    <TabsContent value="history" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>WEEKLY QUEST</span><h2>本週進度</h2></div><span className={styles.counter}>{weekDone} / 5 天</span></div><div className={styles.weekGrid}>{days.map((k,i)=><div className={styles.weekDay} key={k}><small>{["一","二","三","四","五","六","日"][i]}</small><span className={store.records[k]?.completed?styles.dayDone:styles.dayEmpty}>{store.records[k]?.completed?<Check/>:"·"}</span><small>{Number(k.slice(-2))}</small></div>)}</div><div className={weekDone>=5?styles.rewardDone:styles.reward}><Trophy/><div><b>{weekDone>=5?"本週目標達成！":"每週挑戰：完成 5 天"}</b><small>{weekDone>=5?"本週目標達成！已領取 +50 XP"+((store.weeklyRewards?.[days[0]]||0)>=75?"，另有完美週 +25 XP":""):"再完成 "+(5-weekDone)+" 天即可獲得 +50 XP"}</small></div></div><h3 className={styles.historyTitle}>最近運動紀錄</h3>{Object.values(store.records).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,21).map(r=>{const snap=r.exerciseSnapshot||store.targets;return <details className={styles.historyDetail} key={r.date}><summary className={styles.historyRow}><span>{r.date}</span><b>{r.completed?"完成":"進行中"}</b><small>{r.checked.length}/{snap.length} 項</small></summary><div className={styles.historySnapshot}>{snap.map(e=><div key={e.id}><span>{e.name}</span><b>{e.target}</b><small>{r.checked.includes(e.id)?"已完成":"未完成"}</small></div>)}{r.feeling&&<p>當日感受：{r.feeling}</p>}</div></details>})}</TabsContent>
+   <TabsContent value="achievements" className={styles.panel}>
+    <div className={styles.sectionHead}><div><span className={styles.eyebrow}>YOUR MILESTONES</span><h2>運動成就</h2></div><span className={styles.counter}>{completedDays} 天完成</span></div>
+    <p className={styles.note}>每一項成就都來自實際保存的運動紀錄。</p>
+    <div className={styles.achievementGrid}>
+     {[
+      {title:"初次啟程",description:"完成第一天運動",unlocked:completedDays>=1,progress:Math.min(completedDays,1),target:1,icon:<Star/>},
+      {title:"習慣萌芽",description:"累積完成 5 天",unlocked:completedDays>=5,progress:Math.min(completedDays,5),target:5,icon:<Sparkles/>},
+      {title:"持續前進",description:"累積完成 20 天",unlocked:completedDays>=20,progress:Math.min(completedDays,20),target:20,icon:<Trophy/>},
+      {title:"百次累積",description:"累積完成 100 項運動",unlocked:completedExercises>=100,progress:Math.min(completedExercises,100),target:100,icon:<Dumbbell/>},
+      {title:"七日連勝",description:"連續完成 7 天",unlocked:streak>=7,progress:Math.min(streak,7),target:7,icon:<Flame/>},
+      {title:"完美一週",description:"同一週完成 7 天",unlocked:perfectWeek,progress:perfectWeek?7:0,target:7,icon:<Trophy/>}
+     ].map(item=><div className={item.unlocked?styles.achievementUnlocked:styles.achievementCard} key={item.title}>
+      <span className={styles.achievementIcon}>{item.icon}</span><div className={styles.achievementCopy}><b>{item.title}</b><small>{item.description}</small><div className={styles.achievementTrack}><i style={{width:(item.progress/item.target*100)+"%"}}/></div><small>{item.unlocked?"已解鎖":item.progress+" / "+item.target}</small></div>
+     </div>)}
+    </div>
+   </TabsContent>
    <TabsContent value="settings" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>YOUR PREFERENCES</span><h2>個人設定</h2></div></div>
     <div className={styles.settingBlock}><h3><Bell size={17}/>每日提醒</h3><label className={styles.settingRow}><span>提醒時間</span><input type="time" value={store.reminder} onChange={e=>setStore(s=>({...s,reminder:e.target.value}))}/></label><p className={styles.note}>原生 Android 定時通知仍需在 APK 階段實機驗證。</p></div>
     <div className={styles.settingBlock}><h3><Dumbbell size={17}/>運動項目管理</h3><p className={styles.note}>可修改名稱與目標，也可新增或刪除項目。修改不會覆寫已保存的歷史快照。</p>{store.targets.map(e=><div className={styles.exerciseEditor} key={e.id}><div className={styles.editorTitle}><b>{e.name}</b><button type="button" className={styles.deleteButton} onClick={()=>deleteExercise(e.id)} aria-label={"刪除"+e.name}><Trash2 size={16}/></button></div><label className={styles.targetEdit}><span>名稱</span><input value={e.name} onChange={ev=>updateName(e.id,ev.target.value)} aria-label={e.name+"名稱"}/></label><label className={styles.targetEdit}><span>目標</span><input value={e.target} onChange={ev=>updateTarget(e.id,ev.target.value)} aria-label={e.name+"目標"}/></label></div>)}
