@@ -10,7 +10,7 @@ import styles from "./_index.module.css";
 
 type Exercise = { id: string; name: string; target: string; group: string };
 type DayRecord = { date: string; checked: string[]; feeling?: string; completed: boolean; xpAwarded: number; exerciseSnapshot?: Exercise[] };
-type Store = { records: Record<string, DayRecord>; targets: Exercise[]; xp: number; level: number; reminder: string; reminderEnabled: boolean };
+type Store = { records: Record<string, DayRecord>; targets: Exercise[]; xp: number; level: number; reminder: string; reminderEnabled: boolean; weeklyRewards: Record<string, number> };
 const DEFAULTS: Exercise[] = [
  {id:"plank",name:"平板支撐",target:"1 分鐘",group:"腹部"},
  {id:"twist",name:"平板轉體",target:"1 分鐘",group:"腹部"},
@@ -31,16 +31,25 @@ const ENCOURAGEMENT:Record<string,string> = {
  reverseCurl:"反式彎舉完成！最後一下也認真完成了！"
 };
 const todayKey=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
-const emptyStore=():Store=>({records:{},targets:DEFAULTS,xp:0,level:1,reminder:"20:00",reminderEnabled:true});
+const emptyStore=():Store=>({records:{},targets:DEFAULTS,xp:0,level:1,reminder:"20:00",reminderEnabled:true,weeklyRewards:{}});
 function readStore():Store {
  try {
   const raw=localStorage.getItem(KEY); if(!raw)return emptyStore();
   const s=JSON.parse(raw);
-  return {...emptyStore(),...s,targets:Array.isArray(s.targets)?s.targets:DEFAULTS,records:s.records||{}};
+  return {...emptyStore(),...s,targets:Array.isArray(s.targets)?s.targets:DEFAULTS,records:s.records||{},weeklyRewards:s.weeklyRewards||{}};
  } catch { return emptyStore(); }
 }
 function weekKeys(){const now=new Date();const day=(now.getDay()+6)%7;const monday=new Date(now);monday.setDate(now.getDate()-day);return Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")})}
 const uid=()=>typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2,8);
+function applyWeeklyRewards(state:Store,records:Record<string,DayRecord>,baseXp:number){
+ const week=weekKeys(),weekId=week[0];
+ const completedDays=week.filter(key=>records[key]?.completed).length;
+ const weeklyRewards={...(state.weeklyRewards||{})};
+ let bonus=0;
+ if(completedDays>=5&&(weeklyRewards[weekId]||0)<50){bonus+=50;weeklyRewards[weekId]=50;}
+ if(completedDays===7&&(weeklyRewards[weekId]||0)<75){bonus+=25;weeklyRewards[weekId]=75;}
+ return {xp:baseXp+bonus,weeklyRewards};
+}
 export default function Home(){
  const [store,setStore]=useState<Store>(()=>readStore());
  const [tab,setTab]=useState("today");
@@ -71,6 +80,14 @@ export default function Home(){
  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(store))},[store]);
  useEffect(()=>{setFeeling(record.feeling||"")},[today,record.feeling]);
  useEffect(()=>{
+  if(weekDone<5)return;
+  setStore(s=>{
+   const rewards=applyWeeklyRewards(s,s.records,s.xp);
+   if(rewards.xp===s.xp&&Object.keys(rewards.weeklyRewards).every(k=>rewards.weeklyRewards[k]===s.weeklyRewards?.[k]))return s;
+   return {...s,...rewards,level:Math.floor(rewards.xp/500)+1};
+  });
+ },[weekDone,days[0]]);
+ useEffect(()=>{
   if(!timerRunning)return;
   const interval=window.setInterval(()=>setTimerSeconds(s=>{if(s<=1){window.clearInterval(interval);setTimerRunning(false);setMascotMood("cheer");setSpeech("計時完成！先休息一下，我陪你！");return 0;}return s-1}),1000);
   return ()=>window.clearInterval(interval);
@@ -99,7 +116,9 @@ export default function Home(){
   const xp=Math.max(0,s.xp-(old.xpAwarded||0)+award);
   setMascotMood(complete?"cheer":value?"wave":"idle");
   setSpeech(value?((ENCOURAGEMENT[id]||"完成一項！你正在穩穩前進！")+(complete?" 全部完成！今天的努力值得好好慶祝！":"")):"調整一下也沒關係，照自己的節奏來。");
-  return {...s,xp,level:Math.floor(xp/500)+1,records:{...s.records,[today]:{...old,checked:valid,completed:complete,xpAwarded:award,exerciseSnapshot:snapshot}}};
+  const records={...s.records,[today]:{...old,checked:valid,completed:complete,xpAwarded:award,exerciseSnapshot:snapshot}};
+  const rewards=applyWeeklyRewards(s,records,xp);
+  return {...s,...rewards,level:Math.floor(rewards.xp/500)+1,records};
  });
  const saveFeeling=(value:string)=>{setFeeling(value);setMascotMood(value==="太累了"?"sleep":value==="太輕鬆了"?"wave":"idle");setSpeech(value==="太累了"?"辛苦了，休息一下再繼續，不用勉強自己。":value==="太輕鬆了"?"狀態不錯！我在旁邊替你加油！":"節奏剛剛好，穩穩完成就很好！");setStore(s=>{const old=s.records[today]||{date:today,checked:[],completed:false,xpAwarded:0};return {...s,records:{...s.records,[today]:{...old,feeling:value,exerciseSnapshot:old.exerciseSnapshot||s.targets.map(e=>({...e}))}}}})};
  const updateTarget=(id:string,target:string)=>setStore(s=>reconcileTargets(s,s.targets.map(e=>e.id===id?{...e,target}:e)));
@@ -120,7 +139,9 @@ export default function Home(){
   const completed=targets.length>0&&valid.length===targets.length;
   const xpAwarded=valid.length*10+(completed?30:0);
   const xp=Math.max(0,state.xp-(old.xpAwarded||0)+xpAwarded);
-  return {...state,targets,xp,level:Math.floor(xp/500)+1,records:{...state.records,[today]:{...old,checked:valid,completed,xpAwarded,exerciseSnapshot:targets.map(e=>({...e}))}}};
+  const records={...state.records,[today]:{...old,checked:valid,completed,xpAwarded,exerciseSnapshot:targets.map(e=>({...e}))}};
+  const rewards=applyWeeklyRewards(state,records,xp);
+  return {...state,...rewards,targets,level:Math.floor(rewards.xp/500)+1,records};
  };
  const xpInLevel=store.xp%500;
  const grouped=["腹部","手臂","其他"];
@@ -141,7 +162,7 @@ export default function Home(){
     {done?<div className={styles.completeCard}><Sparkles/><div><b>今日任務完成！</b><p>獲得今日完成獎勵。記得感受一下身體狀態。</p></div></div>:<p className={styles.helperText}>每完成一項獲得 10 XP，全部完成再獲得 30 XP。</p>}
     <div className={styles.feeling}><h3><Heart size={17}/>今天運動感覺如何？</h3><div className={styles.feelingOptions}>{["太累了","剛剛好","太輕鬆了"].map(v=><button key={v} className={feeling===v?styles.feelingActive:styles.feelingButton} onClick={()=>saveFeeling(v)}>{v==="太累了"?"🥵":v==="剛剛好"?"😊":"💪"}<span>{v}</span></button>)}</div><small>只記錄感受，不會自動更改運動次數。</small></div>
    </TabsContent>
-   <TabsContent value="history" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>WEEKLY QUEST</span><h2>本週進度</h2></div><span className={styles.counter}>{weekDone} / 5 天</span></div><div className={styles.weekGrid}>{days.map((k,i)=><div className={styles.weekDay} key={k}><small>{["一","二","三","四","五","六","日"][i]}</small><span className={store.records[k]?.completed?styles.dayDone:styles.dayEmpty}>{store.records[k]?.completed?<Check/>:"·"}</span><small>{Number(k.slice(-2))}</small></div>)}</div><div className={weekDone>=5?styles.rewardDone:styles.reward}><Trophy/><div><b>{weekDone>=5?"本週目標達成！":"每週挑戰：完成 5 天"}</b><small>{weekDone>=5?"本週目標達成，繼續保持！":"再完成 "+(5-weekDone)+" 天即可達成目標"}</small></div></div><h3 className={styles.historyTitle}>最近運動紀錄</h3>{Object.values(store.records).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,21).map(r=>{const snap=r.exerciseSnapshot||store.targets;return <details className={styles.historyDetail} key={r.date}><summary className={styles.historyRow}><span>{r.date}</span><b>{r.completed?"完成":"進行中"}</b><small>{r.checked.length}/{snap.length} 項</small></summary><div className={styles.historySnapshot}>{snap.map(e=><div key={e.id}><span>{e.name}</span><b>{e.target}</b><small>{r.checked.includes(e.id)?"已完成":"未完成"}</small></div>)}{r.feeling&&<p>當日感受：{r.feeling}</p>}</div></details>})}</TabsContent>
+   <TabsContent value="history" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>WEEKLY QUEST</span><h2>本週進度</h2></div><span className={styles.counter}>{weekDone} / 5 天</span></div><div className={styles.weekGrid}>{days.map((k,i)=><div className={styles.weekDay} key={k}><small>{["一","二","三","四","五","六","日"][i]}</small><span className={store.records[k]?.completed?styles.dayDone:styles.dayEmpty}>{store.records[k]?.completed?<Check/>:"·"}</span><small>{Number(k.slice(-2))}</small></div>)}</div><div className={weekDone>=5?styles.rewardDone:styles.reward}><Trophy/><div><b>{weekDone>=5?"本週目標達成！":"每週挑戰：完成 5 天"}</b><small>{weekDone>=5?"本週目標達成！已領取 +50 XP"+((store.weeklyRewards?.[days[0]]||0)>=75?"，另有完美週 +25 XP":""):"再完成 "+(5-weekDone)+" 天即可獲得 +50 XP"}</small></div></div><h3 className={styles.historyTitle}>最近運動紀錄</h3>{Object.values(store.records).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,21).map(r=>{const snap=r.exerciseSnapshot||store.targets;return <details className={styles.historyDetail} key={r.date}><summary className={styles.historyRow}><span>{r.date}</span><b>{r.completed?"完成":"進行中"}</b><small>{r.checked.length}/{snap.length} 項</small></summary><div className={styles.historySnapshot}>{snap.map(e=><div key={e.id}><span>{e.name}</span><b>{e.target}</b><small>{r.checked.includes(e.id)?"已完成":"未完成"}</small></div>)}{r.feeling&&<p>當日感受：{r.feeling}</p>}</div></details>})}</TabsContent>
    <TabsContent value="settings" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>YOUR PREFERENCES</span><h2>個人設定</h2></div></div>
     <div className={styles.settingBlock}><h3><Bell size={17}/>每日提醒</h3><label className={styles.settingRow}><span>提醒時間</span><input type="time" value={store.reminder} onChange={e=>setStore(s=>({...s,reminder:e.target.value}))}/></label><p className={styles.note}>原生 Android 定時通知仍需在 APK 階段實機驗證。</p></div>
     <div className={styles.settingBlock}><h3><Dumbbell size={17}/>運動項目管理</h3><p className={styles.note}>可修改名稱與目標，也可新增或刪除項目。修改不會覆寫已保存的歷史快照。</p>{store.targets.map(e=><div className={styles.exerciseEditor} key={e.id}><div className={styles.editorTitle}><b>{e.name}</b><button type="button" className={styles.deleteButton} onClick={()=>deleteExercise(e.id)} aria-label={"刪除"+e.name}><Trash2 size={16}/></button></div><label className={styles.targetEdit}><span>名稱</span><input value={e.name} onChange={ev=>updateName(e.id,ev.target.value)} aria-label={e.name+"名稱"}/></label><label className={styles.targetEdit}><span>目標</span><input value={e.target} onChange={ev=>updateTarget(e.id,ev.target.value)} aria-label={e.name+"目標"}/></label></div>)}
