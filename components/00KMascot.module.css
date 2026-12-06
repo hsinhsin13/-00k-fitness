@@ -7,7 +7,7 @@
 .run{animation:runHop .42s ease-in-out infinite alternate,runFrames .96s steps(1,end) infinite}
 .wave{animation:waveMove .65s ease-in-out infinite alternate,waveFrames .8s steps(1,end) infinite}
 .cheer{animation:cheerJump .55s ease-in-out infinite alternate,cheerFrames .75s steps(1,end) infinite}
-.sleep{animation:sleepBreath 2.8s ease-in-out infinite,sleepFrames 2.4s steps(1,end) infinite}
+.sleep{height:78px;animation:sleepBreath 2.8s ease-in-out infinite,sleepFrames 2.4s steps(1,end) infinite}
 .think{animation:thinkTilt 2s ease-in-out infinite alternate,thinkFrames 1.8s steps(1,end) infinite}
 .tablet{animation:idleBob 2.2s ease-in-out infinite,tabletFrames 1.8s steps(1,end) infinite}
 @keyframes idleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
