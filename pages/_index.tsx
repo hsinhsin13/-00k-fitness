@@ -107,13 +107,14 @@ export default function Home(){
   return ()=>window.clearInterval(interval);
  },[timerRunning]);
  useEffect(()=>{
-  if(!Capacitor.isNativePlatform() || !store.reminderEnabled)return;
+  if(!Capacitor.isNativePlatform())return;
   let cancelled=false;
   const schedule=async()=>{try{
+   await LocalNotifications.cancel({notifications:[{id:2001}]});
+   if(cancelled||!store.reminderEnabled)return;
    const permission=await LocalNotifications.checkPermissions();
    if(permission.display!=="granted"){const asked=await LocalNotifications.requestPermissions();if(asked.display!=="granted"||cancelled)return;}
    const [hour,minute]=store.reminder.split(":").map(Number);
-   await LocalNotifications.cancel({notifications:[{id:2001}]});
    if(cancelled)return;
    await LocalNotifications.schedule({notifications:[{id:2001,title:"00K 在等你運動！",body:"今天留一點時間給自己，完成今天的運動任務吧。",schedule:{on:{hour,minute},every:"day",allowWhileIdle:true},channelId:"ook-daily-reminder"}]});
   }catch(error){console.warn("00K reminder could not be scheduled",error)}};
@@ -194,7 +195,7 @@ export default function Home(){
     </div>
    </TabsContent>
    <TabsContent value="settings" className={styles.panel}><div className={styles.sectionHead}><div><span className={styles.eyebrow}>YOUR PREFERENCES</span><h2>個人設定</h2></div></div>
-    <div className={styles.settingBlock}><h3><Bell size={17}/>每日提醒</h3><label className={styles.settingRow}><span>提醒時間</span><input type="time" value={store.reminder} onChange={e=>setStore(s=>({...s,reminder:e.target.value}))}/></label><p className={styles.note}>原生 Android 定時通知仍需在 APK 階段實機驗證。</p></div>
+    <div className={styles.settingBlock}><h3><Bell size={17}/>每日提醒</h3><label className={styles.settingRow}><span>啟用每日提醒</span><input className={styles.reminderToggle} type="checkbox" checked={store.reminderEnabled} onChange={e=>setStore(s=>({...s,reminderEnabled:e.target.checked}))}/></label><label className={styles.settingRow}><span>提醒時間</span><input type="time" value={store.reminder} onChange={e=>setStore(s=>({...s,reminder:e.target.value}))} disabled={!store.reminderEnabled}/></label><p className={styles.note}>原生 Android 定時通知仍需在 APK 階段實機驗證。</p></div>
     <div className={styles.settingBlock}><h3><Dumbbell size={17}/>運動項目管理</h3><p className={styles.note}>可修改名稱與目標，也可新增或刪除項目。修改不會覆寫已保存的歷史快照。</p>{store.targets.map(e=><div className={styles.exerciseEditor} key={e.id}><div className={styles.editorTitle}><b>{e.name}</b><button type="button" className={styles.deleteButton} onClick={()=>deleteExercise(e.id)} aria-label={"刪除"+e.name}><Trash2 size={16}/></button></div><label className={styles.targetEdit}><span>名稱</span><input value={e.name} onChange={ev=>updateName(e.id,ev.target.value)} aria-label={e.name+"名稱"}/></label><label className={styles.targetEdit}><span>目標</span><input value={e.target} onChange={ev=>updateTarget(e.id,ev.target.value)} aria-label={e.name+"目標"}/></label></div>)}
      <div className={styles.addExercise}><b><Plus size={16}/>新增運動</b><input value={newName} onChange={e=>setNewName(e.target.value)} placeholder="運動名稱"/><input value={newTarget} onChange={e=>setNewTarget(e.target.value)} placeholder="目標，例如 12 次 / 1 分鐘"/><select value={newGroup} onChange={e=>setNewGroup(e.target.value)}><option>腹部</option><option>手臂</option><option>其他</option></select><Button onClick={addExercise}><Plus size={16}/>新增項目</Button></div>
     </div>
