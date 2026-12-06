@@ -1,0 +1,1 @@
+import type {CapacitorConfig} from "@capacitor/cli";const config:CapacitorConfig={appId:"com.ook.fitness",appName:"00K Fitness",webDir:"dist",bundledWebRuntime:false};export default config;
