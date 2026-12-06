@@ -102,16 +102,26 @@ export default function Home(){
   return {...s,xp,level:Math.floor(xp/500)+1,records:{...s.records,[today]:{...old,checked:valid,completed:complete,xpAwarded:award,exerciseSnapshot:snapshot}}};
  });
  const saveFeeling=(value:string)=>{setFeeling(value);setMascotMood(value==="太累了"?"sleep":value==="太輕鬆了"?"wave":"idle");setSpeech(value==="太累了"?"辛苦了，休息一下再繼續，不用勉強自己。":value==="太輕鬆了"?"狀態不錯！我在旁邊替你加油！":"節奏剛剛好，穩穩完成就很好！");setStore(s=>{const old=s.records[today]||{date:today,checked:[],completed:false,xpAwarded:0};return {...s,records:{...s.records,[today]:{...old,feeling:value,exerciseSnapshot:old.exerciseSnapshot||s.targets.map(e=>({...e}))}}}})};
- const updateTarget=(id:string,target:string)=>setStore(s=>({...s,targets:s.targets.map(e=>e.id===id?{...e,target}:e)}));
- const updateName=(id:string,name:string)=>setStore(s=>({...s,targets:s.targets.map(e=>e.id===id?{...e,name}:e)}));
- const addExercise=()=>{const name=newName.trim(),target=newTarget.trim();if(!name||!target){alert("請填寫運動名稱與目標。");return;}setStore(s=>({...s,targets:[...s.targets,{id:uid(),name,target,group:newGroup}]}));setNewName("");setNewTarget("");setMascotMood("cheer");setSpeech("新任務加入！我們一起完成它！");
+ const updateTarget=(id:string,target:string)=>setStore(s=>reconcileTargets(s,s.targets.map(e=>e.id===id?{...e,target}:e)));
+ const updateName=(id:string,name:string)=>setStore(s=>reconcileTargets(s,s.targets.map(e=>e.id===id?{...e,name}:e)));
+ const addExercise=()=>{const name=newName.trim(),target=newTarget.trim();if(!name||!target){alert("請填寫運動名稱與目標。");return;}setStore(s=>reconcileTargets(s,[...s.targets,{id:uid(),name,target,group:newGroup}]));setNewName("");setNewTarget("");setMascotMood("cheer");setSpeech("新任務加入！我們一起完成它！");
  };
- const deleteExercise=(id:string)=>{const item=store.targets.find(e=>e.id===id);if(!item)return;if(!confirm("確定刪除「"+item.name+"」？舊日期的歷史紀錄會保留。"))return;setStore(s=>({...s,targets:s.targets.filter(e=>e.id!==id)}));if(editingId===id)setEditingId(null)};
+ const deleteExercise=(id:string)=>{const item=store.targets.find(e=>e.id===id);if(!item)return;if(!confirm("確定刪除「"+item.name+"」？舊日期的歷史紀錄會保留。"))return;setStore(s=>reconcileTargets(s,s.targets.filter(e=>e.id!==id)));if(editingId===id)setEditingId(null)};
  const exportBackup=()=>{const blob=new Blob([JSON.stringify(store,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="00K-Fitness-backup.json";a.click();URL.revokeObjectURL(url)};
  const importBackup=(file?:File)=>{if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const s=JSON.parse(String(reader.result));if(!s.records||!Array.isArray(s.targets))throw new Error();setStore({...emptyStore(),...s})}catch{alert("備份檔格式不正確，沒有匯入。")}};reader.readAsText(file)};
  const toggleTimer=(id:string)=>{if(timerId!==id){setTimerId(id);setTimerSeconds(60);setTimerRunning(true);setMascotMood("run");setSpeech("我陪你一起動起來！穩住呼吸，慢慢來！");return;}if(timerSeconds===0){setTimerSeconds(60);setTimerRunning(true);setMascotMood("run");return;}setTimerRunning(v=>!v)};
  const resetTimer=(id:string)=>{setTimerId(id);setTimerSeconds(60);setTimerRunning(false)};
  const timerLabel=(seconds:number)=>`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+ const reconcileTargets=(state:Store,targets:Exercise[]):Store=>{
+  const old=state.records[today];
+  if(!old)return {...state,targets};
+  const active=new Set(targets.map(e=>e.id));
+  const valid=old.checked.filter(id=>active.has(id));
+  const completed=targets.length>0&&valid.length===targets.length;
+  const xpAwarded=valid.length*10+(completed?30:0);
+  const xp=Math.max(0,state.xp-(old.xpAwarded||0)+xpAwarded);
+  return {...state,targets,xp,level:Math.floor(xp/500)+1,records:{...state.records,[today]:{...old,checked:valid,completed,xpAwarded,exerciseSnapshot:targets.map(e=>({...e}))}}};
+ };
  const xpInLevel=store.xp%500;
  const grouped=["腹部","手臂","其他"];
  return <main className={styles.app}>
