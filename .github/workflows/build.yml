@@ -48,9 +48,24 @@ jobs:
       - name: Sync web assets and plugins
         run: npx cap sync android
 
+      - name: Configure Maven Central mirror
+        run: |
+          cat > "$RUNNER_TEMP/maven-mirror.init.gradle" <<'EOF'
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+            }
+          }
+          allprojects {
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+            }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --init-script "$RUNNER_TEMP/maven-mirror.init.gradle"
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
