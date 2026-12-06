@@ -20,7 +20,7 @@ npm run cap:sync
 npx cap open android
 ```
 
-The original Floot project remains the source backup. Native Android notifications and APK packaging must be tested on a real Android device before being considered verified.
+The original Floot project is retained as a backup. Native Android notifications and APK packaging must be tested on a real Android device before being considered verified.
 
 ## Mascot artwork
-The four-pose sprite sheet in `public/ook-mascot-spritesheet.png` is the latest stored mascot asset from the original project. It contains four distinct poses, not a complete frame-by-frame animation sequence.
+`public/ook-character-sheet.webp` is the user's specified black-haired, glasses-wearing 00K character pose sheet. The app animates selected poses from this sheet. The separate four-pose orange-outfit placeholder is not the approved 00K character and must not be used.
