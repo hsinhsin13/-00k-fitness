@@ -19,3 +19,6 @@
 .achievementTrack{height:5px;background:var(--muted);border-radius:8px;overflow:hidden;margin-top:3px}
 .achievementTrack i{display:block;height:100%;background:var(--primary);border-radius:8px}
 @media(max-width:420px){.achievementGrid{grid-template-columns:1fr}.tabList button{font-size:10px;padding:9px 2px}}
+
+.reminderToggle{width:20px!important;height:20px;accent-color:var(--primary);cursor:pointer}
+.settingRow input:disabled{opacity:.45;cursor:not-allowed}
