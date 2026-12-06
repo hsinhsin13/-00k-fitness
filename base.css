@@ -7,107 +7,107 @@
   --z-spotlight: 1000; /* Tutorial spotlights/guided help */
 
   /* System layers */
-   10	  --z-critical: 2000; /* Critical system notifications */
-   11	
-   12	  /* spacing */
-   13	  --spacing-1: 0.25rem;
-   14	  --spacing-2: 0.5rem;
-   15	  --spacing-3: 0.75rem;
-   16	  --spacing-4: 1rem;
-   17	  --spacing-6: 1.5rem;
-   18	  --spacing-8: 2rem;
-   19	  --spacing-12: 3rem;
-   20	  --spacing-16: 4rem;
-   21	  --spacing-20: 5rem;
-   22	}
-   23	
-   24	:root {
-   25	  color-scheme: light;
-   26	  --background: #fff9ed;
-   27	  --foreground: #38291f;
-   28	  --surface: #fff2d9;
-   29	  --surface-foreground: #38291f;
-   30	  --sidebar: #fff5e4;
-   31	  --sidebar-foreground: #38291f;
-   32	  --card: #fffdf7;
-   33	  --card-foreground: #38291f;
-   34	  --popup: #fffdf7;
-   35	  --popup-foreground: #38291f;
-   36	  --primary: #e9822c;
-   37	  --primary-foreground: #fffaf2;
-   38	  --secondary: #f6dfb8;
-   39	  --secondary-foreground: #59371f;
-   40	  --accent: #ffedc9;
-   41	  --accent-foreground: #69401e;
-   42	  --muted: #f3eadb;
-   43	  --muted-foreground: #806f60;
-   44	  --success: #668b58;
-   45	  --success-foreground: #ffffff;
-   46	  --error: #bd5140;
-   47	  --error-foreground: #ffffff;
-   48	  --warning: #d58a26;
-   49	  --warning-foreground: #2e2116;
-   50	  --info: #66849a;
-   51	  --info-foreground: #ffffff;
-   52	  --info-hover: #58758b;
-   53	  --info-active: #496477;
-   54	  --border: #ead9bf;
-   55	  --font-family-base: 'Nunito', system-ui, sans-serif;
-   56	  --font-family-display: 'Fraunces', Georgia, serif;
-   57	  --font-family-monospace: ui-monospace, monospace;
-   58	  --font-family-cursive: cursive;
-   59	  --shadow: 0 2px 8px rgba(91, 57, 27, .07);
-   60	  --shadow-md: 0 8px 22px rgba(91, 57, 27, .10);
-   61	  --shadow-lg: 0 16px 38px rgba(91, 57, 27, .14);
-   62	  --shadow-focus: 0 0 0 3px rgba(233, 130, 44, .24);
-   63	  --radius-sm: .55rem;
-   64	  --radius: .85rem;
-   65	  --radius-md: 1.1rem;
-   66	  --radius-lg: 1.45rem;
-   67	  --radius-full: 9999px;
-   68	  --animation-duration-fast: 120ms;
-   69	  --animation-duration-normal: 220ms;
-   70	  --animation-duration-slow: 380ms;
-   71	  --chart-color-1: #e9822c;
-   72	  --chart-color-2: #d8a85b;
-   73	  --chart-color-3: #8c9e6a;
-   74	  --chart-color-4: #c77b54;
-   75	  --chart-color-5: #8a7562;
-   76	}
-   77	
-   78	.dark {
-   79	  color-scheme: dark;
-   80	  --background: #211b17;
-   81	  --foreground: #fff4e3;
-   82	  --surface: #30251e;
-   83	  --surface-foreground: #fff4e3;
-   84	  --sidebar: #2a211b;
-   85	  --sidebar-foreground: #fff4e3;
-   86	  --card: #30251e;
-   87	  --card-foreground: #fff4e3;
-   88	  --popup: #382a21;
-   89	  --popup-foreground: #fff4e3;
-   90	  --primary: #f09a4d;
-   91	  --primary-foreground: #2b1c12;
-   92	  --secondary: #493525;
-   93	  --secondary-foreground: #ffedda;
-   94	  --accent: #513923;
-   95	  --accent-foreground: #ffedda;
-   96	  --muted: #3b3028;
-   97	  --muted-foreground: #c5b29e;
-   98	  --success: #83a875;
-   99	  --success-foreground: #172114;
-  100	  --error: #dc7968;
-  101	  --error-foreground: #27110e;
-  102	  --warning: #e5a74c;
-  103	  --warning-foreground: #281b0e;
-  104	  --info: #8aa9bd;
-  105	  --info-foreground: #12212b;
-  106	  --info-hover: #9bb9cc;
-  107	  --info-active: #abc6d7;
-  108	  --border: #514033;
-  109	  --shadow: 0 2px 8px rgba(0,0,0,.18);
-  110	  --shadow-md: 0 8px 22px rgba(0,0,0,.24);
-  111	  --shadow-lg: 0 16px 38px rgba(0,0,0,.30);
-  112	  --shadow-focus: 0 0 0 3px rgba(240,154,77,.28);
-  113	}
+  --z-critical: 2000; /* Critical system notifications */
+
+  /* spacing */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+}
+
+:root {
+  color-scheme: light;
+  --background: #fff9ed;
+  --foreground: #38291f;
+  --surface: #fff2d9;
+  --surface-foreground: #38291f;
+  --sidebar: #fff5e4;
+  --sidebar-foreground: #38291f;
+  --card: #fffdf7;
+  --card-foreground: #38291f;
+  --popup: #fffdf7;
+  --popup-foreground: #38291f;
+  --primary: #e9822c;
+  --primary-foreground: #fffaf2;
+  --secondary: #f6dfb8;
+  --secondary-foreground: #59371f;
+  --accent: #ffedc9;
+  --accent-foreground: #69401e;
+  --muted: #f3eadb;
+  --muted-foreground: #806f60;
+  --success: #668b58;
+  --success-foreground: #ffffff;
+  --error: #bd5140;
+  --error-foreground: #ffffff;
+  --warning: #d58a26;
+  --warning-foreground: #2e2116;
+  --info: #66849a;
+  --info-foreground: #ffffff;
+  --info-hover: #58758b;
+  --info-active: #496477;
+  --border: #ead9bf;
+  --font-family-base: 'Nunito', system-ui, sans-serif;
+  --font-family-display: 'Fraunces', Georgia, serif;
+  --font-family-monospace: ui-monospace, monospace;
+  --font-family-cursive: cursive;
+  --shadow: 0 2px 8px rgba(91, 57, 27, .07);
+  --shadow-md: 0 8px 22px rgba(91, 57, 27, .10);
+  --shadow-lg: 0 16px 38px rgba(91, 57, 27, .14);
+  --shadow-focus: 0 0 0 3px rgba(233, 130, 44, .24);
+  --radius-sm: .55rem;
+  --radius: .85rem;
+  --radius-md: 1.1rem;
+  --radius-lg: 1.45rem;
+  --radius-full: 9999px;
+  --animation-duration-fast: 120ms;
+  --animation-duration-normal: 220ms;
+  --animation-duration-slow: 380ms;
+  --chart-color-1: #e9822c;
+  --chart-color-2: #d8a85b;
+  --chart-color-3: #8c9e6a;
+  --chart-color-4: #c77b54;
+  --chart-color-5: #8a7562;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #211b17;
+  --foreground: #fff4e3;
+  --surface: #30251e;
+  --surface-foreground: #fff4e3;
+  --sidebar: #2a211b;
+  --sidebar-foreground: #fff4e3;
+  --card: #30251e;
+  --card-foreground: #fff4e3;
+  --popup: #382a21;
+  --popup-foreground: #fff4e3;
+  --primary: #f09a4d;
+  --primary-foreground: #2b1c12;
+  --secondary: #493525;
+  --secondary-foreground: #ffedda;
+  --accent: #513923;
+  --accent-foreground: #ffedda;
+  --muted: #3b3028;
+  --muted-foreground: #c5b29e;
+  --success: #83a875;
+  --success-foreground: #172114;
+  --error: #dc7968;
+  --error-foreground: #27110e;
+  --warning: #e5a74c;
+  --warning-foreground: #281b0e;
+  --info: #8aa9bd;
+  --info-foreground: #12212b;
+  --info-hover: #9bb9cc;
+  --info-active: #abc6d7;
+  --border: #514033;
+  --shadow: 0 2px 8px rgba(0,0,0,.18);
+  --shadow-md: 0 8px 22px rgba(0,0,0,.24);
+  --shadow-lg: 0 16px 38px rgba(0,0,0,.30);
+  --shadow-focus: 0 0 0 3px rgba(240,154,77,.28);
+}
